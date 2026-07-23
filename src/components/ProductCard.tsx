@@ -7,6 +7,10 @@ import styles from "./ProductCard.module.css";
 type ProductCardProps = {
   prodotto: ScadenzaAttiva;
   eliminazioneInCorso: boolean;
+  puoRegistrareScaduto: boolean;
+  onModifica: (
+    prodotto: ScadenzaAttiva
+  ) => void;
   onElimina: (
     prodotto: ScadenzaAttiva
   ) => void | Promise<void>;
@@ -121,6 +125,8 @@ function testoBadge(
 export default function ProductCard({
   prodotto,
   eliminazioneInCorso,
+  puoRegistrareScaduto,
+  onModifica,
   onElimina,
   onRegistraScaduto,
 }: ProductCardProps) {
@@ -128,6 +134,9 @@ export default function ProductCard({
     calcolaGiorniRimanenti(
       prodotto.dataScadenza
     );
+
+  const prodottoScaduto =
+    giorni <= 0;
 
   const livello =
     determinaLivelloScadenza(giorni);
@@ -154,7 +163,9 @@ export default function ProductCard({
         <div className={styles.topRow}>
           <div className={styles.identity}>
             <span
-              className={styles.productIcon}
+              className={
+                styles.productIcon
+              }
               aria-hidden="true"
             >
               📦
@@ -188,14 +199,46 @@ export default function ProductCard({
             }
           >
             <span
-              className={styles.statusDot}
+              className={
+                styles.statusDot
+              }
               aria-hidden="true"
             />
 
-            {descrizioneScadenza(giorni)}
+            {descrizioneScadenza(
+              giorni
+            )}
           </span>
 
           <div className={styles.actions}>
+            <button
+              type="button"
+              className={
+                styles.editButton ??
+                styles.deleteButton
+              }
+              onClick={() =>
+                onModifica(prodotto)
+              }
+              disabled={
+                eliminazioneInCorso
+              }
+              aria-label={`Modifica ${prodotto.nome}`}
+              title="Modifica prodotto e scadenza"
+            >
+              <span aria-hidden="true">
+                ✎
+              </span>
+
+              <span
+                className={
+                  styles.actionText
+                }
+              >
+                Modifica
+              </span>
+            </button>
+
             <button
               type="button"
               className={
@@ -225,34 +268,37 @@ export default function ProductCard({
               </span>
             </button>
 
-            <button
-              type="button"
-              className={
-                styles.expiredButton
-              }
-              onClick={() =>
-                onRegistraScaduto(
-                  prodotto
-                )
-              }
-              disabled={
-                eliminazioneInCorso
-              }
-              aria-label={`Registra ${prodotto.nome} come scaduto`}
-              title="Registra come scaduto"
-            >
-              <span aria-hidden="true">
-                ✓
-              </span>
+            {puoRegistrareScaduto &&
+              prodottoScaduto && (
+                <button
+                  type="button"
+                  className={
+                    styles.expiredButton
+                  }
+                  onClick={() =>
+                    onRegistraScaduto(
+                      prodotto
+                    )
+                  }
+                  disabled={
+                    eliminazioneInCorso
+                  }
+                  aria-label={`Registra ${prodotto.nome} come scaduto`}
+                  title="Registra come scaduto"
+                >
+                  <span aria-hidden="true">
+                    ✓
+                  </span>
 
-              <span
-                className={
-                  styles.actionText
-                }
-              >
-                Registra scaduto
-              </span>
-            </button>
+                  <span
+                    className={
+                      styles.actionText
+                    }
+                  >
+                    Registra scaduto
+                  </span>
+                </button>
+              )}
           </div>
         </div>
       </div>

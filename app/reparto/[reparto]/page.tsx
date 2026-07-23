@@ -12,13 +12,13 @@ import {
   useRouter,
 } from "next/navigation";
 
+import EditExpiryModal from "@/src/components/modals/EditExpiryModal";
 import NewProductModal from "@/src/components/modals/NewProductModal";
-import ProductCard from "@/src/components/ProductCard";
 import RegisterExpiredModal from "@/src/components/modals/RegisterExpiredModal";
-
-import { supabase } from "@/src/lib/supabase";
+import ProductCard from "@/src/components/ProductCard";
 
 import {
+  eliminaScadenza as eliminaScadenzaDatabase,
   leggiScadenzeReparto,
   type ScadenzaAttiva,
 } from "@/src/services/scadenze";
@@ -74,10 +74,8 @@ export default function RepartoPage() {
   );
 
   const repartoValido =
-    repartoParametro ===
-      "extradoganali" ||
-    repartoParametro ===
-      "alimentari";
+    repartoParametro === "extradoganali" ||
+    repartoParametro === "alimentari";
 
   const reparto: Reparto | null =
     repartoValido
@@ -96,12 +94,18 @@ export default function RepartoPage() {
   ] = useState(false);
 
   const [
+    scadenzaDaModificare,
+    setScadenzaDaModificare,
+  ] = useState<ScadenzaAttiva | null>(
+    null
+  );
+
+  const [
     scadenzaDaRegistrare,
     setScadenzaDaRegistrare,
-  ] =
-    useState<ScadenzaAttiva | null>(
-      null
-    );
+  ] = useState<ScadenzaAttiva | null>(
+    null
+  );
 
   const [
     scadenzaInEliminazione,
@@ -240,7 +244,7 @@ export default function RepartoPage() {
     };
   }, [prodotti]);
 
-  async function eliminaScadenza(
+  async function gestisciEliminazione(
     prodotto: ScadenzaAttiva
   ) {
     const conferma = window.confirm(
@@ -260,26 +264,9 @@ export default function RepartoPage() {
 
       setErrore("");
 
-      const { error } = await supabase
-        .from("scadenze")
-        .delete()
-        .eq("id", prodotto.id);
-
-      if (error) {
-        console.error(
-          "Errore eliminazione scadenza:",
-          {
-            message: error.message,
-            details: error.details,
-            hint: error.hint,
-            code: error.code,
-          }
-        );
-
-        throw new Error(
-          `Impossibile eliminare la scadenza: ${error.message}`
-        );
-      }
+      await eliminaScadenzaDatabase(
+        prodotto.id
+      );
 
       await caricaProdotti();
     } catch (error) {
@@ -295,6 +282,31 @@ export default function RepartoPage() {
         null
       );
     }
+  }
+
+  function apriRegistrazioneScaduto(
+    scadenza: ScadenzaAttiva
+  ) {
+    const giorni =
+      calcolaGiorniRimanenti(
+        scadenza.dataScadenza
+      );
+
+    if (
+      ruolo !== "admin" ||
+      giorni > 0
+    ) {
+      setErrore(
+        "Puoi registrare come scaduti solo prodotti già scaduti e solo come amministratore."
+      );
+
+      return;
+    }
+
+    setErrore("");
+    setScadenzaDaRegistrare(
+      scadenza
+    );
   }
 
   if (!ruolo || !reparto) {
@@ -590,11 +602,23 @@ export default function RepartoPage() {
                       scadenzaInEliminazione ===
                       prodotto.id
                     }
+                    puoRegistrareScaduto={
+                      ruolo === "admin"
+                    }
+                    onModifica={(
+                      scadenza
+                    ) => {
+                      setErrore("");
+
+                      setScadenzaDaModificare(
+                        scadenza
+                      );
+                    }}
                     onElimina={
-                      eliminaScadenza
+                      gestisciEliminazione
                     }
                     onRegistraScaduto={
-                      setScadenzaDaRegistrare
+                      apriRegistrazioneScaduto
                     }
                   />
                 )
@@ -609,6 +633,21 @@ export default function RepartoPage() {
         aperto={mostraInserimento}
         onClose={() =>
           setMostraInserimento(false)
+        }
+        onSaved={caricaProdotti}
+      />
+
+      <EditExpiryModal
+        aperto={
+          scadenzaDaModificare !== null
+        }
+        scadenza={
+          scadenzaDaModificare
+        }
+        onClose={() =>
+          setScadenzaDaModificare(
+            null
+          )
         }
         onSaved={caricaProdotti}
       />
