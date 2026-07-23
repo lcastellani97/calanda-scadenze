@@ -13,6 +13,10 @@ import {
 } from "next/navigation";
 
 import NewProductModal from "@/src/components/modals/NewProductModal";
+import ProductCard from "@/src/components/ProductCard";
+import RegisterExpiredModal from "@/src/components/modals/RegisterExpiredModal";
+
+import { supabase } from "@/src/lib/supabase";
 
 import {
   leggiScadenzeReparto,
@@ -20,6 +24,8 @@ import {
 } from "@/src/services/scadenze";
 
 import type { Reparto } from "@/src/types/prodotto";
+
+import styles from "./RepartoPage.module.css";
 
 type Ruolo =
   | "personale"
@@ -59,31 +65,6 @@ function calcolaGiorniRimanenti(
   );
 }
 
-function descrizioneScadenza(
-  giorni: number
-): string {
-  if (giorni < 0) {
-    const giorniTrascorsi =
-      Math.abs(giorni);
-
-    if (giorniTrascorsi === 1) {
-      return "Scaduto da 1 giorno";
-    }
-
-    return `Scaduto da ${giorniTrascorsi} giorni`;
-  }
-
-  if (giorni === 0) {
-    return "Scade oggi";
-  }
-
-  if (giorni === 1) {
-    return "Scade domani";
-  }
-
-  return `Scade tra ${giorni} giorni`;
-}
-
 export default function RepartoPage() {
   const router = useRouter();
   const params = useParams();
@@ -113,6 +94,19 @@ export default function RepartoPage() {
     mostraInserimento,
     setMostraInserimento,
   ] = useState(false);
+
+  const [
+    scadenzaDaRegistrare,
+    setScadenzaDaRegistrare,
+  ] =
+    useState<ScadenzaAttiva | null>(
+      null
+    );
+
+  const [
+    scadenzaInEliminazione,
+    setScadenzaInEliminazione,
+  ] = useState<number | null>(null);
 
   const [prodotti, setProdotti] =
     useState<ScadenzaAttiva[]>([]);
@@ -189,6 +183,11 @@ export default function RepartoPage() {
       ? "ALIMENTARI"
       : "EXTRADOGANALI";
 
+  const descrizione =
+    reparto === "alimentari"
+      ? "Controlla le scadenze dei prodotti alimentari e registra rapidamente quelli non più vendibili."
+      : "Tieni sotto controllo tutte le scadenze dei prodotti del reparto extradoganale.";
+
   const prodottiFiltrati =
     useMemo(() => {
       const testo = ricerca
@@ -207,137 +206,402 @@ export default function RepartoPage() {
       );
     }, [prodotti, ricerca]);
 
+  const riepilogo = useMemo(() => {
+    let scaduti = 0;
+    let entroSetteGiorni = 0;
+    let entroTrentaGiorni = 0;
+
+    prodotti.forEach((prodotto) => {
+      const giorni =
+        calcolaGiorniRimanenti(
+          prodotto.dataScadenza
+        );
+
+      if (giorni <= 0) {
+        scaduti += 1;
+        return;
+      }
+
+      if (giorni <= 7) {
+        entroSetteGiorni += 1;
+        return;
+      }
+
+      if (giorni <= 30) {
+        entroTrentaGiorni += 1;
+      }
+    });
+
+    return {
+      totale: prodotti.length,
+      scaduti,
+      entroSetteGiorni,
+      entroTrentaGiorni,
+    };
+  }, [prodotti]);
+
+  async function eliminaScadenza(
+    prodotto: ScadenzaAttiva
+  ) {
+    const conferma = window.confirm(
+      `Vuoi eliminare la scadenza di "${prodotto.nome}" del ${formattaData(
+        prodotto.dataScadenza
+      )}?\n\nQuesta operazione non può essere annullata.`
+    );
+
+    if (!conferma) {
+      return;
+    }
+
+    try {
+      setScadenzaInEliminazione(
+        prodotto.id
+      );
+
+      setErrore("");
+
+      const { error } = await supabase
+        .from("scadenze")
+        .delete()
+        .eq("id", prodotto.id);
+
+      if (error) {
+        console.error(
+          "Errore eliminazione scadenza:",
+          {
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+            code: error.code,
+          }
+        );
+
+        throw new Error(
+          `Impossibile eliminare la scadenza: ${error.message}`
+        );
+      }
+
+      await caricaProdotti();
+    } catch (error) {
+      console.error(error);
+
+      setErrore(
+        error instanceof Error
+          ? error.message
+          : "Impossibile eliminare la scadenza."
+      );
+    } finally {
+      setScadenzaInEliminazione(
+        null
+      );
+    }
+  }
+
   if (!ruolo || !reparto) {
     return null;
   }
 
   return (
-    <main className="department-page">
-      <section className="department-container">
-        <header className="department-header">
+    <main className={styles.page}>
+      <section className={styles.shell}>
+        <header className={styles.topBar}>
           <button
             type="button"
-            className="back-button"
+            className={styles.backButton}
             onClick={() =>
               router.push("/home")
             }
           >
-            ← INDIETRO
+            <span aria-hidden="true">
+              ←
+            </span>
+
+            HOME
           </button>
 
           {ruolo === "admin" && (
-            <span className="mini-admin-badge">
-              ⚙ ADMIN
+            <span
+              className={
+                styles.adminBadge
+              }
+            >
+              <span aria-hidden="true">
+                ⚙
+              </span>
+
+              ADMIN
             </span>
           )}
         </header>
 
-        <div className="department-heading">
-          <div>
-            <p className="small-heading">
-              REPARTO
-            </p>
-
-            <h1>{titolo}</h1>
-          </div>
-
-          <button
-            type="button"
-            className="new-product-button"
-            onClick={() =>
-              setMostraInserimento(true)
-            }
+        <section className={styles.hero}>
+          <div
+            className={styles.heroContent}
           >
-            ＋ NUOVO PRODOTTO
-          </button>
-        </div>
+            <div
+              className={styles.heroText}
+            >
+              <p
+                className={styles.eyebrow}
+              >
+                GESTIONE SCADENZE
+              </p>
 
-        <div className="search-container">
-          <span className="search-icon">
-            ⌕
-          </span>
+              <h1 className={styles.title}>
+                {titolo}
+              </h1>
 
-          <input
-            type="search"
-            value={ricerca}
-            onChange={(event) =>
-              setRicerca(
-                event.target.value
-              )
-            }
-            placeholder="Cerca prodotto..."
-            className="search-input"
-          />
-        </div>
-
-        {errore && (
-          <p className="department-error">
-            {errore}
-          </p>
-        )}
-
-        <section className="product-list">
-          {caricamento ? (
-            <div className="empty-products">
-              <span>⌛</span>
-
-              <h2>
-                Caricamento prodotti...
-              </h2>
-            </div>
-          ) : prodottiFiltrati.length ===
-            0 ? (
-            <div className="empty-products">
-              <span>📋</span>
-
-              <h2>
-                {ricerca
-                  ? "Nessun prodotto trovato"
-                  : "Nessun prodotto presente"}
-              </h2>
-
-              <p>
-                {ricerca
-                  ? "Prova a modificare il testo della ricerca."
-                  : "Premi “Nuovo prodotto” per inserire la prima scadenza del reparto."}
+              <p
+                className={
+                  styles.description
+                }
+              >
+                {descrizione}
               </p>
             </div>
-          ) : (
-            prodottiFiltrati.map(
-              (prodotto) => {
-                const giorni =
-                  calcolaGiorniRimanenti(
-                    prodotto.dataScadenza
-                  );
 
-                return (
-                  <button
-                    type="button"
-                    className="product-card"
-                    key={prodotto.id}
-                  >
-                    <strong>
-                      {prodotto.nome}
-                    </strong>
-
-                    <span>
-                      Scade il{" "}
-                      {formattaData(
-                        prodotto.dataScadenza
-                      )}
-                    </span>
-
-                    <span>
-                      {descrizioneScadenza(
-                        giorni
-                      )}
-                    </span>
-                  </button>
-                );
+            <button
+              type="button"
+              className={styles.newButton}
+              onClick={() =>
+                setMostraInserimento(true)
               }
-            )
-          )}
+            >
+              <span aria-hidden="true">
+                ＋
+              </span>
+
+              NUOVO PRODOTTO
+            </button>
+          </div>
         </section>
+
+        <div className={styles.content}>
+          <section
+            className={styles.stats}
+            aria-label="Riepilogo scadenze"
+          >
+            <article
+              className={styles.statCard}
+            >
+              <strong
+                className={
+                  styles.statValue
+                }
+              >
+                {riepilogo.totale}
+              </strong>
+
+              <span
+                className={
+                  styles.statLabel
+                }
+              >
+                Totali
+              </span>
+            </article>
+
+            <article
+              className={`${styles.statCard} ${styles.statUrgent}`}
+            >
+              <strong
+                className={
+                  styles.statValue
+                }
+              >
+                {riepilogo.scaduti}
+              </strong>
+
+              <span
+                className={
+                  styles.statLabel
+                }
+              >
+                Scaduti / oggi
+              </span>
+            </article>
+
+            <article
+              className={styles.statCard}
+            >
+              <strong
+                className={
+                  styles.statValue
+                }
+              >
+                {
+                  riepilogo.entroSetteGiorni
+                }
+              </strong>
+
+              <span
+                className={
+                  styles.statLabel
+                }
+              >
+                Entro 7 giorni
+              </span>
+            </article>
+
+            <article
+              className={styles.statCard}
+            >
+              <strong
+                className={
+                  styles.statValue
+                }
+              >
+                {
+                  riepilogo.entroTrentaGiorni
+                }
+              </strong>
+
+              <span
+                className={
+                  styles.statLabel
+                }
+              >
+                Entro 30 giorni
+              </span>
+            </article>
+          </section>
+
+          <div className={styles.toolbar}>
+            <div
+              className={styles.searchBox}
+            >
+              <span
+                className={
+                  styles.searchIcon
+                }
+                aria-hidden="true"
+              >
+                ⌕
+              </span>
+
+              <input
+                type="search"
+                value={ricerca}
+                onChange={(event) =>
+                  setRicerca(
+                    event.target.value
+                  )
+                }
+                placeholder="Cerca un prodotto..."
+                className={
+                  styles.searchInput
+                }
+              />
+
+              {ricerca && (
+                <button
+                  type="button"
+                  className={
+                    styles.clearSearch
+                  }
+                  onClick={() =>
+                    setRicerca("")
+                  }
+                  aria-label="Cancella ricerca"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            {!caricamento && (
+              <span
+                className={
+                  styles.resultCount
+                }
+              >
+                {
+                  prodottiFiltrati.length
+                }{" "}
+                {prodottiFiltrati.length ===
+                1
+                  ? "scadenza"
+                  : "scadenze"}
+              </span>
+            )}
+          </div>
+
+          {errore && (
+            <p className={styles.error}>
+              {errore}
+            </p>
+          )}
+
+          <section className={styles.list}>
+            {caricamento ? (
+              <div
+                className={
+                  styles.emptyState
+                }
+              >
+                <div
+                  className={styles.loader}
+                  aria-hidden="true"
+                />
+
+                <h2>
+                  Caricamento scadenze
+                </h2>
+
+                <p>
+                  Attendi qualche secondo.
+                </p>
+              </div>
+            ) : prodottiFiltrati.length ===
+              0 ? (
+              <div
+                className={
+                  styles.emptyState
+                }
+              >
+                <span
+                  className={
+                    styles.emptyIcon
+                  }
+                  aria-hidden="true"
+                >
+                  {ricerca ? "⌕" : "📋"}
+                </span>
+
+                <h2>
+                  {ricerca
+                    ? "Nessun prodotto trovato"
+                    : "Nessuna scadenza presente"}
+                </h2>
+
+                <p>
+                  {ricerca
+                    ? "Prova a modificare il nome inserito nella ricerca."
+                    : "Premi “Nuovo prodotto” per inserire la prima scadenza di questo reparto."}
+                </p>
+              </div>
+            ) : (
+              prodottiFiltrati.map(
+                (prodotto) => (
+                  <ProductCard
+                    key={prodotto.id}
+                    prodotto={prodotto}
+                    eliminazioneInCorso={
+                      scadenzaInEliminazione ===
+                      prodotto.id
+                    }
+                    onElimina={
+                      eliminaScadenza
+                    }
+                    onRegistraScaduto={
+                      setScadenzaDaRegistrare
+                    }
+                  />
+                )
+              )
+            )}
+          </section>
+        </div>
       </section>
 
       <NewProductModal
@@ -345,6 +609,21 @@ export default function RepartoPage() {
         aperto={mostraInserimento}
         onClose={() =>
           setMostraInserimento(false)
+        }
+        onSaved={caricaProdotti}
+      />
+
+      <RegisterExpiredModal
+        aperto={
+          scadenzaDaRegistrare !== null
+        }
+        scadenza={
+          scadenzaDaRegistrare
+        }
+        onClose={() =>
+          setScadenzaDaRegistrare(
+            null
+          )
         }
         onSaved={caricaProdotti}
       />

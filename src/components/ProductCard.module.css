@@ -1,0 +1,341 @@
+.card {
+  --status-color: #2c9658;
+  --status-soft: #ecf8f1;
+  --status-text: #276f47;
+
+  position: relative;
+
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+
+  border: 1px solid #e7dee9;
+  border-radius: 20px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 5px 18px rgba(48, 29, 57, 0.06);
+
+  transition:
+    transform 170ms ease,
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+}
+
+.card:hover {
+  border-color: #d3c2da;
+
+  box-shadow:
+    0 13px 30px rgba(48, 29, 57, 0.12);
+
+  transform: translateY(-2px);
+}
+
+.verde {
+  --status-color: #2c9658;
+  --status-soft: #e8f7ee;
+  --status-text: #267247;
+}
+
+.giallo {
+  --status-color: #d0a416;
+  --status-soft: #fff7d9;
+  --status-text: #876900;
+}
+
+.arancione {
+  --status-color: #e1761e;
+  --status-soft: #fff0e1;
+  --status-text: #a74d08;
+}
+
+.rosso {
+  --status-color: #d24343;
+  --status-soft: #ffeaea;
+  --status-text: #a92c34;
+
+  border-color: #f0cccc;
+  background: #fffafa;
+}
+
+.statusRail {
+  width: 7px;
+  flex-shrink: 0;
+  background: var(--status-color);
+}
+
+.main {
+  width: 100%;
+  min-width: 0;
+  padding: 18px 20px 16px;
+}
+
+.topRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+}
+
+.productIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+
+  border-radius: 13px;
+
+  background: var(--status-soft);
+
+  font-size: 21px;
+}
+
+.text {
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  margin: 0 0 5px;
+
+  color: #291d30;
+
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.25;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date {
+  margin: 0;
+
+  color: #7c6e82;
+
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.date strong {
+  color: #55415e;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.badge {
+  display: inline-flex;
+  min-height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0 11px;
+
+  border: 1px solid transparent;
+  border-radius: 999px;
+
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+}
+
+.badgeVerde {
+  border-color: #c8e6d4;
+  background: #e8f7ee;
+  color: #267247;
+}
+
+.badgeGiallo {
+  border-color: #efdfa2;
+  background: #fff7d9;
+  color: #876900;
+}
+
+.badgeArancione {
+  border-color: #f0c9a5;
+  background: #fff0e1;
+  color: #a74d08;
+}
+
+.badgeRosso {
+  border-color: #edc0c0;
+  background: #ffeaea;
+  color: #a92c34;
+}
+
+.bottomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+
+  margin-top: 15px;
+  padding-top: 14px;
+
+  border-top: 1px solid #eee7f0;
+}
+
+.expiryDescription {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+
+  color: var(--status-text);
+
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: var(--status-color);
+
+  box-shadow:
+    0 0 0 4px var(--status-soft);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.deleteButton,
+.expiredButton {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  padding: 0 13px;
+
+  border-radius: 11px;
+
+  font-size: 12px;
+  font-weight: 900;
+
+  cursor: pointer;
+
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    filter 150ms ease;
+}
+
+.deleteButton {
+  border: 1px solid #edc9cc;
+
+  background: #fff2f3;
+  color: #a6313b;
+}
+
+.expiredButton {
+  border: 1px solid #6f4584;
+
+  background: #6f4584;
+  color: #ffffff;
+
+  box-shadow:
+    0 6px 15px rgba(111, 69, 132, 0.2);
+}
+
+.deleteButton:hover:not(:disabled),
+.expiredButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(0.97);
+}
+
+.expiredButton:hover:not(:disabled) {
+  box-shadow:
+    0 9px 20px rgba(111, 69, 132, 0.27);
+}
+
+.deleteButton:disabled,
+.expiredButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 650px) {
+  .main {
+    padding: 16px 14px 14px;
+  }
+
+  .topRow {
+    gap: 10px;
+  }
+
+  .identity {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .productIcon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 18px;
+  }
+
+  .name {
+    font-size: 16px;
+    white-space: normal;
+  }
+
+  .badge {
+    min-height: 27px;
+    padding: 0 8px;
+    font-size: 9px;
+  }
+
+  .bottomRow {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    width: 100%;
+  }
+
+  .deleteButton,
+  .expiredButton {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .topRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .badge {
+    width: fit-content;
+    margin-left: 48px;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

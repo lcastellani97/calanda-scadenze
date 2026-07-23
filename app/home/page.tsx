@@ -1,17 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+
+import {
+  useEffect,
+  useState,
+} from "react";
+
 import { useRouter } from "next/navigation";
 
-type Ruolo = "personale" | "admin" | null;
+import styles from "./HomePage.module.css";
+
+type Ruolo =
+  | "personale"
+  | "admin"
+  | null;
 
 export default function HomePage() {
   const router = useRouter();
-  const [ruolo, setRuolo] = useState<Ruolo>(null);
+
+  const [ruolo, setRuolo] =
+    useState<Ruolo>(null);
 
   useEffect(() => {
-    const ruoloSalvato = sessionStorage.getItem("ruolo");
+    const ruoloSalvato =
+      sessionStorage.getItem("ruolo");
 
     if (
       ruoloSalvato !== "personale" &&
@@ -34,75 +47,285 @@ export default function HomePage() {
   }
 
   return (
-    <main className="app-page">
-      <section className="home-card">
-        <header className="home-header">
+    <main className={styles.page}>
+      <section className={styles.shell}>
+        <header className={styles.header}>
           <Image
             src="/logo-calanda.png"
             alt="Logo CALANDA"
             width={105}
             height={105}
             priority
-            className="home-logo"
+            className={styles.logo}
           />
 
           <button
             type="button"
-            className="logout-button"
+            className={
+              styles.logoutButton
+            }
             onClick={esci}
           >
             ESCI
           </button>
         </header>
 
-        <h1>SCADENZE</h1>
+        <section className={styles.hero}>
+          <div
+            className={styles.heroContent}
+          >
+            <p className={styles.eyebrow}>
+              CALANDA
+            </p>
 
-        {ruolo === "admin" && (
-          <div className="admin-badge">
-            ⚙ MODALITÀ AMMINISTRATORE
+            <h1 className={styles.title}>
+              SCADENZE
+            </h1>
+
+            <p className={styles.subtitle}>
+              Controlla e registra le
+              scadenze dei prodotti in
+              modo semplice e veloce.
+            </p>
+
+            {ruolo === "admin" && (
+              <div
+                className={
+                  styles.adminBadge
+                }
+              >
+                <span aria-hidden="true">
+                  ⚙
+                </span>
+
+                MODALITÀ AMMINISTRATORE
+              </div>
+            )}
           </div>
-        )}
+        </section>
 
-        <p className="department-title">
-          Seleziona il reparto
-        </p>
-
-        <div className="department-grid">
-          <button
-            type="button"
-            className="department-button"
-            onClick={() =>
-              router.push("/reparto/extradoganali")
+        <div className={styles.content}>
+          <header
+            className={
+              styles.sectionHeader
             }
           >
-            <span className="department-icon">📦</span>
+            <p
+              className={
+                styles.sectionEyebrow
+              }
+            >
+              REPARTI
+            </p>
 
-            <span className="department-name">
-              EXTRADOGANALI
-            </span>
+            <h2
+              className={
+                styles.sectionTitle
+              }
+            >
+              Seleziona il reparto
+            </h2>
 
-            <span className="department-description">
-              Bevande e prodotti extradoganali
-            </span>
-          </button>
+            <p
+              className={
+                styles.sectionDescription
+              }
+            >
+              Scegli la sezione che vuoi
+              controllare.
+            </p>
+          </header>
 
-          <button
-            type="button"
-            className="department-button"
-            onClick={() =>
-              router.push("/reparto/alimentari")
+          <div
+            className={
+              styles.departmentGrid
             }
           >
-            <span className="department-icon">🥫</span>
+            <button
+              type="button"
+              className={
+                styles.departmentCard
+              }
+              onClick={() =>
+                router.push(
+                  "/reparto/extradoganali"
+                )
+              }
+            >
+              <div
+                className={
+                  styles.departmentTop
+                }
+              >
+                <span
+                  className={
+                    styles.departmentIcon
+                  }
+                  aria-hidden="true"
+                >
+                  📦
+                </span>
 
-            <span className="department-name">
-              ALIMENTARI
-            </span>
+                <span
+                  className={
+                    styles.departmentArrow
+                  }
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+              </div>
 
-            <span className="department-description">
-              Prodotti alimentari
-            </span>
-          </button>
+              <span
+                className={
+                  styles.departmentText
+                }
+              >
+                <span
+                  className={
+                    styles.departmentName
+                  }
+                >
+                  EXTRADOGANALI
+                </span>
+
+                <span
+                  className={
+                    styles.departmentDescription
+                  }
+                >
+                  Bevande e prodotti del
+                  reparto extradoganale.
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={
+                styles.departmentCard
+              }
+              onClick={() =>
+                router.push(
+                  "/reparto/alimentari"
+                )
+              }
+            >
+              <div
+                className={
+                  styles.departmentTop
+                }
+              >
+                <span
+                  className={
+                    styles.departmentIcon
+                  }
+                  aria-hidden="true"
+                >
+                  🥫
+                </span>
+
+                <span
+                  className={
+                    styles.departmentArrow
+                  }
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+              </div>
+
+              <span
+                className={
+                  styles.departmentText
+                }
+              >
+                <span
+                  className={
+                    styles.departmentName
+                  }
+                >
+                  ALIMENTARI
+                </span>
+
+                <span
+                  className={
+                    styles.departmentDescription
+                  }
+                >
+                  Prodotti alimentari e
+                  relative scadenze.
+                </span>
+              </span>
+            </button>
+          </div>
+
+          {ruolo === "admin" && (
+            <div
+              className={
+                styles.adminSection
+              }
+            >
+              <button
+                type="button"
+                className={
+                  styles.adminCard
+                }
+                onClick={() =>
+                  router.push(
+                    "/amministrazione"
+                  )
+                }
+              >
+                <span
+                  className={
+                    styles.adminCardMain
+                  }
+                >
+                  <span
+                    className={
+                      styles.adminIcon
+                    }
+                    aria-hidden="true"
+                  >
+                    ⚙
+                  </span>
+
+                  <span
+                    className={
+                      styles.adminText
+                    }
+                  >
+                    <span
+                      className={
+                        styles.adminName
+                      }
+                    >
+                      AMMINISTRAZIONE
+                    </span>
+
+                    <span
+                      className={
+                        styles.adminDescription
+                      }
+                    >
+                      Gestione catalogo,
+                      archivio e sicurezza.
+                    </span>
+                  </span>
+                </span>
+
+                <span
+                  className={
+                    styles.adminArrow
+                  }
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </main>
