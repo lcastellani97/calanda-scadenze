@@ -1,13 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import {
   cercaProdotti,
   creaProdotto,
 } from "../../services/catalogo";
 
-import { aggiungiScadenza } from "../../services/scadenze";
+import {
+  aggiungiScadenza,
+} from "../../services/scadenze";
+
+import {
+  formattaNomeReparto,
+} from "../../config/reparti";
 
 import type {
   CatalogoProdotto,
@@ -29,24 +39,65 @@ export default function NewProductModal({
   onClose,
   onSaved,
 }: NewProductModalProps) {
-  const [ricerca, setRicerca] = useState("");
-  const [risultati, setRisultati] = useState<CatalogoProdotto[]>([]);
-  const [prodottoSelezionato, setProdottoSelezionato] =
-    useState<CatalogoProdotto | null>(null);
+  const [
+    ricerca,
+    setRicerca,
+  ] = useState("");
 
-  const [dataScadenza, setDataScadenza] = useState("");
-  const [ricercaInCorso, setRicercaInCorso] = useState(false);
-  const [salvataggioInCorso, setSalvataggioInCorso] = useState(false);
-  const [errore, setErrore] = useState("");
+  const [
+    risultati,
+    setRisultati,
+  ] = useState<CatalogoProdotto[]>([]);
 
-  const nomePulito = ricerca.trim();
-
-  const prodottoConNomeUguale = useMemo(() => {
-    return risultati.find(
-      (prodotto) =>
-        prodotto.nome.trim().toLowerCase() === nomePulito.toLowerCase()
+  const [
+    prodottoSelezionato,
+    setProdottoSelezionato,
+  ] =
+    useState<CatalogoProdotto | null>(
+      null
     );
-  }, [risultati, nomePulito]);
+
+  const [
+    dataScadenza,
+    setDataScadenza,
+  ] = useState("");
+
+  const [
+    ricercaInCorso,
+    setRicercaInCorso,
+  ] = useState(false);
+
+  const [
+    salvataggioInCorso,
+    setSalvataggioInCorso,
+  ] = useState(false);
+
+  const [
+    errore,
+    setErrore,
+  ] = useState("");
+
+  const nomePulito =
+    ricerca.trim();
+
+  const nomeReparto =
+    formattaNomeReparto(
+      reparto
+    ).toUpperCase();
+
+  const prodottoConNomeUguale =
+    useMemo(() => {
+      return risultati.find(
+        (prodotto) =>
+          prodotto.nome
+            .trim()
+            .toLowerCase() ===
+          nomePulito.toLowerCase()
+      );
+    }, [
+      risultati,
+      nomePulito,
+    ]);
 
   useEffect(() => {
     if (!aperto) {
@@ -55,34 +106,51 @@ export default function NewProductModal({
 
     let richiestaAttiva = true;
 
-    const timer = window.setTimeout(async () => {
-      try {
-        setRicercaInCorso(true);
-        setErrore("");
+    const timer =
+      window.setTimeout(
+        async () => {
+          try {
+            setRicercaInCorso(true);
+            setErrore("");
 
-        const prodotti = await cercaProdotti(reparto, ricerca);
+            const prodotti =
+              await cercaProdotti(
+                reparto,
+                ricerca
+              );
 
-        if (richiestaAttiva) {
-          setRisultati(prodotti);
-        }
-      } catch (error) {
-        console.error(error);
+            if (richiestaAttiva) {
+              setRisultati(prodotti);
+            }
+          } catch (error) {
+            console.error(error);
 
-        if (richiestaAttiva) {
-          setErrore("Errore durante la ricerca dei prodotti.");
-        }
-      } finally {
-        if (richiestaAttiva) {
-          setRicercaInCorso(false);
-        }
-      }
-    }, 250);
+            if (richiestaAttiva) {
+              setErrore(
+                "Errore durante la ricerca dei prodotti."
+              );
+            }
+          } finally {
+            if (richiestaAttiva) {
+              setRicercaInCorso(
+                false
+              );
+            }
+          }
+        },
+        250
+      );
 
     return () => {
       richiestaAttiva = false;
+
       window.clearTimeout(timer);
     };
-  }, [aperto, reparto, ricerca]);
+  }, [
+    aperto,
+    reparto,
+    ricerca,
+  ]);
 
   useEffect(() => {
     if (aperto) {
@@ -103,18 +171,33 @@ export default function NewProductModal({
       return;
     }
 
-    function gestisciEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !salvataggioInCorso) {
+    function gestisciEscape(
+      event: KeyboardEvent
+    ) {
+      if (
+        event.key === "Escape" &&
+        !salvataggioInCorso
+      ) {
         onClose();
       }
     }
 
-    window.addEventListener("keydown", gestisciEscape);
+    window.addEventListener(
+      "keydown",
+      gestisciEscape
+    );
 
     return () => {
-      window.removeEventListener("keydown", gestisciEscape);
+      window.removeEventListener(
+        "keydown",
+        gestisciEscape
+      );
     };
-  }, [aperto, onClose, salvataggioInCorso]);
+  }, [
+    aperto,
+    onClose,
+    salvataggioInCorso,
+  ]);
 
   if (!aperto) {
     return null;
@@ -127,12 +210,18 @@ export default function NewProductModal({
 
   async function salvaProdottoEsistente() {
     if (!prodottoSelezionato) {
-      setErrore("Seleziona prima un prodotto.");
+      setErrore(
+        "Seleziona prima un prodotto."
+      );
+
       return;
     }
 
     if (!dataScadenza) {
-      setErrore("Inserisci la data di scadenza.");
+      setErrore(
+        "Inserisci la data di scadenza."
+      );
+
       return;
     }
 
@@ -140,7 +229,10 @@ export default function NewProductModal({
       setSalvataggioInCorso(true);
       setErrore("");
 
-      await aggiungiScadenza(prodottoSelezionato.id, dataScadenza);
+      await aggiungiScadenza(
+        prodottoSelezionato.id,
+        dataScadenza
+      );
 
       await completaSalvataggio();
     } catch (error) {
@@ -152,23 +244,33 @@ export default function NewProductModal({
           : "Impossibile salvare la scadenza."
       );
     } finally {
-      setSalvataggioInCorso(false);
+      setSalvataggioInCorso(
+        false
+      );
     }
   }
 
   async function creaNuovoProdottoESalva() {
     if (!nomePulito) {
-      setErrore("Inserisci il nome del prodotto.");
+      setErrore(
+        "Inserisci il nome del prodotto."
+      );
+
       return;
     }
 
     if (!dataScadenza) {
-      setErrore("Inserisci la data di scadenza.");
+      setErrore(
+        "Inserisci la data di scadenza."
+      );
+
       return;
     }
 
     if (prodottoConNomeUguale) {
-      setProdottoSelezionato(prodottoConNomeUguale);
+      setProdottoSelezionato(
+        prodottoConNomeUguale
+      );
 
       setErrore(
         "Il prodotto esiste già. Selezionalo dall’elenco e salva la scadenza."
@@ -181,9 +283,16 @@ export default function NewProductModal({
       setSalvataggioInCorso(true);
       setErrore("");
 
-      const nuovoProdotto = await creaProdotto(nomePulito, reparto);
+      const nuovoProdotto =
+        await creaProdotto(
+          nomePulito,
+          reparto
+        );
 
-      await aggiungiScadenza(nuovoProdotto.id, dataScadenza);
+      await aggiungiScadenza(
+        nuovoProdotto.id,
+        dataScadenza
+      );
 
       await completaSalvataggio();
     } catch (error) {
@@ -195,7 +304,9 @@ export default function NewProductModal({
           : "Impossibile creare il prodotto."
       );
     } finally {
-      setSalvataggioInCorso(false);
+      setSalvataggioInCorso(
+        false
+      );
     }
   }
 
@@ -204,7 +315,8 @@ export default function NewProductModal({
       className={styles.overlay}
       onMouseDown={(event) => {
         if (
-          event.target === event.currentTarget &&
+          event.target ===
+            event.currentTarget &&
           !salvataggioInCorso
         ) {
           onClose();
@@ -217,123 +329,213 @@ export default function NewProductModal({
         aria-modal="true"
         aria-labelledby="new-product-title"
       >
-        <header className={styles.header}>
+        <header
+          className={styles.header}
+        >
           <div>
-            <p className={styles.eyebrow}>NUOVA SCADENZA</p>
+            <p
+              className={
+                styles.eyebrow
+              }
+            >
+              NUOVA SCADENZA
+            </p>
 
-            <h2 id="new-product-title">Seleziona il prodotto</h2>
+            <h2 id="new-product-title">
+              Seleziona il prodotto
+            </h2>
           </div>
 
           <button
             type="button"
-            className={styles.closeButton}
+            className={
+              styles.closeButton
+            }
             onClick={onClose}
-            disabled={salvataggioInCorso}
+            disabled={
+              salvataggioInCorso
+            }
             aria-label="Chiudi finestra"
           >
             ✕
           </button>
         </header>
 
-        <p className={styles.department}>
+        <p
+          className={
+            styles.department
+          }
+        >
           Reparto:{" "}
           <strong>
-            {reparto === "alimentari"
-              ? "ALIMENTARI"
-              : "EXTRADOGANALI"}
+            {nomeReparto}
           </strong>
         </p>
 
-        <label className={styles.label}>
+        <label
+          className={styles.label}
+        >
           Cerca prodotto
 
           <input
             type="search"
             value={ricerca}
             onChange={(event) => {
-              setRicerca(event.target.value);
-              setProdottoSelezionato(null);
+              setRicerca(
+                event.target.value
+              );
+
+              setProdottoSelezionato(
+                null
+              );
+
               setErrore("");
             }}
             placeholder="Scrivi il nome del prodotto"
             className={styles.input}
             autoFocus
-            disabled={salvataggioInCorso}
+            disabled={
+              salvataggioInCorso
+            }
           />
         </label>
 
         {ricercaInCorso && (
-          <p className={styles.loading}>Ricerca in corso...</p>
+          <p
+            className={
+              styles.loading
+            }
+          >
+            Ricerca in corso...
+          </p>
         )}
 
-        {!ricercaInCorso && risultati.length > 0 && (
-          <div className={styles.results}>
-            {risultati.map((prodotto) => {
-              const selezionato =
-                prodottoSelezionato?.id === prodotto.id;
+        {!ricercaInCorso &&
+          risultati.length > 0 && (
+            <div
+              className={
+                styles.results
+              }
+            >
+              {risultati.map(
+                (prodotto) => {
+                  const selezionato =
+                    prodottoSelezionato?.id ===
+                    prodotto.id;
 
-              return (
-                <button
-                  key={prodotto.id}
-                  type="button"
-                  className={`${styles.resultButton} ${
-                    selezionato ? styles.selected : ""
-                  }`}
-                  onClick={() => {
-                    setProdottoSelezionato(prodotto);
-                    setRicerca(prodotto.nome);
-                    setErrore("");
-                  }}
-                  disabled={salvataggioInCorso}
-                >
-                  {prodotto.nome}
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  return (
+                    <button
+                      key={
+                        prodotto.id
+                      }
+                      type="button"
+                      className={`${styles.resultButton} ${
+                        selezionato
+                          ? styles.selected
+                          : ""
+                      }`}
+                      onClick={() => {
+                        setProdottoSelezionato(
+                          prodotto
+                        );
+
+                        setRicerca(
+                          prodotto.nome
+                        );
+
+                        setErrore("");
+                      }}
+                      disabled={
+                        salvataggioInCorso
+                      }
+                    >
+                      {prodotto.nome}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          )}
 
         {!ricercaInCorso &&
           nomePulito &&
           risultati.length === 0 && (
-            <div className={styles.newProductBox}>
-              <p>Il prodotto non è ancora presente nel catalogo.</p>
+            <div
+              className={
+                styles.newProductBox
+              }
+            >
+              <p>
+                Il prodotto non è ancora
+                presente nel catalogo.
+              </p>
 
-              <strong>{nomePulito}</strong>
+              <strong>
+                {nomePulito}
+              </strong>
             </div>
           )}
 
         {prodottoSelezionato && (
-          <div className={styles.selectedProduct}>
-            <span>Prodotto selezionato</span>
+          <div
+            className={
+              styles.selectedProduct
+            }
+          >
+            <span>
+              Prodotto selezionato
+            </span>
 
-            <strong>{prodottoSelezionato.nome}</strong>
+            <strong>
+              {
+                prodottoSelezionato.nome
+              }
+            </strong>
           </div>
         )}
 
-        <label className={styles.label}>
+        <label
+          className={styles.label}
+        >
           Data di scadenza
 
           <input
             type="date"
             value={dataScadenza}
             onChange={(event) => {
-              setDataScadenza(event.target.value);
+              setDataScadenza(
+                event.target.value
+              );
+
               setErrore("");
             }}
             className={styles.input}
-            disabled={salvataggioInCorso}
+            disabled={
+              salvataggioInCorso
+            }
           />
         </label>
 
-        {errore && <p className={styles.error}>{errore}</p>}
+        {errore && (
+          <p
+            className={styles.error}
+          >
+            {errore}
+          </p>
+        )}
 
-        <div className={styles.actions}>
+        <div
+          className={styles.actions}
+        >
           <button
             type="button"
-            className={styles.cancelButton}
+            className={
+              styles.cancelButton
+            }
             onClick={onClose}
-            disabled={salvataggioInCorso}
+            disabled={
+              salvataggioInCorso
+            }
           >
             ANNULLA
           </button>
@@ -341,9 +543,16 @@ export default function NewProductModal({
           {prodottoSelezionato ? (
             <button
               type="button"
-              className={styles.saveButton}
-              onClick={salvaProdottoEsistente}
-              disabled={salvataggioInCorso || !dataScadenza}
+              className={
+                styles.saveButton
+              }
+              onClick={
+                salvaProdottoEsistente
+              }
+              disabled={
+                salvataggioInCorso ||
+                !dataScadenza
+              }
             >
               {salvataggioInCorso
                 ? "SALVATAGGIO..."
@@ -352,8 +561,12 @@ export default function NewProductModal({
           ) : (
             <button
               type="button"
-              className={styles.saveButton}
-              onClick={creaNuovoProdottoESalva}
+              className={
+                styles.saveButton
+              }
+              onClick={
+                creaNuovoProdottoESalva
+              }
               disabled={
                 salvataggioInCorso ||
                 !nomePulito ||

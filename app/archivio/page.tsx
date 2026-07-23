@@ -6,12 +6,24 @@ import {
   useState,
 } from "react";
 
-import { useRouter } from "next/navigation";
+import {
+  useRouter,
+} from "next/navigation";
 
 import {
+  formattaNomeReparto,
+  REPARTI,
+} from "@/src/config/reparti";
+
+import {
+  eliminaProdottoScaduto,
   leggiProdottiScaduti,
   type ProdottoScaduto,
-} from "../../src/services/archivio";
+} from "@/src/services/archivio";
+
+import type {
+  Reparto,
+} from "@/src/types/prodotto";
 
 type Ruolo =
   | "personale"
@@ -20,8 +32,7 @@ type Ruolo =
 
 type FiltroReparto =
   | "tutti"
-  | "extradoganali"
-  | "alimentari";
+  | Reparto;
 
 function formattaData(
   data: string
@@ -29,7 +40,9 @@ function formattaData(
   return new Intl.DateTimeFormat(
     "it-IT"
   ).format(
-    new Date(`${data}T12:00:00`)
+    new Date(
+      `${data}T12:00:00`
+    )
   );
 }
 
@@ -60,24 +73,12 @@ function formattaEuro(
   ).format(valore);
 }
 
-function formattaReparto(
-  reparto: string
-): string {
-  if (reparto === "extradoganali") {
-    return "Extradoganali";
-  }
-
-  if (reparto === "alimentari") {
-    return "Alimentari";
-  }
-
-  return reparto;
-}
-
 function creaNomeFile(): string {
-  const oggi = new Date();
+  const oggi =
+    new Date();
 
-  const anno = oggi.getFullYear();
+  const anno =
+    oggi.getFullYear();
 
   const mese = String(
     oggi.getMonth() + 1
@@ -91,22 +92,44 @@ function creaNomeFile(): string {
 }
 
 export default function ArchivioPage() {
-  const router = useRouter();
+  const router =
+    useRouter();
 
-  const [ruolo, setRuolo] =
-    useState<Ruolo>(null);
+  const [
+    ruolo,
+    setRuolo,
+  ] = useState<Ruolo>(null);
 
-  const [prodotti, setProdotti] =
-    useState<ProdottoScaduto[]>([]);
+  const [
+    prodotti,
+    setProdotti,
+  ] =
+    useState<ProdottoScaduto[]>(
+      []
+    );
 
-  const [ricerca, setRicerca] =
-    useState("");
+  const [
+    ricerca,
+    setRicerca,
+  ] = useState("");
 
   const [
     filtroReparto,
     setFiltroReparto,
   ] =
-    useState<FiltroReparto>("tutti");
+    useState<FiltroReparto>(
+      "tutti"
+    );
+
+  const [
+    dataInizio,
+    setDataInizio,
+  ] = useState("");
+
+  const [
+    dataFine,
+    setDataFine,
+  ] = useState("");
 
   const [
     caricamento,
@@ -118,15 +141,28 @@ export default function ArchivioPage() {
     setEsportazione,
   ] = useState(false);
 
-  const [errore, setErrore] =
-    useState("");
+  const [
+    eliminazioneId,
+    setEliminazioneId,
+  ] =
+    useState<number | null>(
+      null
+    );
+
+  const [
+    errore,
+    setErrore,
+  ] = useState("");
 
   useEffect(() => {
     const ruoloSalvato =
-      sessionStorage.getItem("ruolo");
+      sessionStorage.getItem(
+        "ruolo"
+      );
 
     if (
-      ruoloSalvato !== "personale" &&
+      ruoloSalvato !==
+        "personale" &&
       ruoloSalvato !== "admin"
     ) {
       router.replace("/");
@@ -169,27 +205,130 @@ export default function ArchivioPage() {
     }
   }
 
+  async function eliminaRegistrazione(
+    prodotto: ProdottoScaduto
+  ) {
+    if (ruolo !== "admin") {
+      setErrore(
+        "Solo un amministratore può eliminare una registrazione."
+      );
+
+      return;
+    }
+
+    if (eliminazioneId !== null) {
+      return;
+    }
+
+    const confermato =
+      window.confirm(
+        `Vuoi eliminare definitivamente la registrazione di "${prodotto.nomeProdotto}"?\n\nQuesta operazione non può essere annullata.`
+      );
+
+    if (!confermato) {
+      return;
+    }
+
+    try {
+      setEliminazioneId(
+        prodotto.id
+      );
+
+      setErrore("");
+
+      await eliminaProdottoScaduto(
+        prodotto.id
+      );
+
+      setProdotti(
+        (prodottiAttuali) =>
+          prodottiAttuali.filter(
+            (elemento) =>
+              elemento.id !==
+              prodotto.id
+          )
+      );
+    } catch (error) {
+      console.error(
+        "Errore eliminazione registrazione:",
+        error
+      );
+
+      setErrore(
+        error instanceof Error
+          ? error.message
+          : "Impossibile eliminare la registrazione."
+      );
+    } finally {
+      setEliminazioneId(null);
+    }
+  }
+
+  function azzeraFiltri() {
+    setRicerca("");
+    setFiltroReparto(
+      "tutti"
+    );
+    setDataInizio("");
+    setDataFine("");
+    setErrore("");
+  }
+
+  const intervalloNonValido =
+    dataInizio !== "" &&
+    dataFine !== "" &&
+    dataInizio > dataFine;
+
+  const filtriAttivi =
+    ricerca.trim() !== "" ||
+    filtroReparto !==
+      "tutti" ||
+    dataInizio !== "" ||
+    dataFine !== "";
+
   const prodottiFiltrati =
     useMemo(() => {
-      const testoRicerca = ricerca
-        .trim()
-        .toLowerCase();
+      if (
+        intervalloNonValido
+      ) {
+        return [];
+      }
+
+      const testoRicerca =
+        ricerca
+          .trim()
+          .toLowerCase();
 
       return prodotti.filter(
         (prodotto) => {
           const nomeCorrispondente =
             prodotto.nomeProdotto
               .toLowerCase()
-              .includes(testoRicerca);
+              .includes(
+                testoRicerca
+              );
 
           const repartoCorrispondente =
-            filtroReparto === "tutti" ||
+            filtroReparto ===
+              "tutti" ||
             prodotto.reparto ===
               filtroReparto;
 
+          const dopoDataInizio =
+            !dataInizio ||
+            prodotto.dataScadenza >=
+              dataInizio;
+
+          const primaDataFine =
+            !dataFine ||
+            prodotto.dataScadenza <=
+              dataFine;
+
           return (
             nomeCorrispondente &&
-            repartoCorrispondente
+            repartoCorrispondente &&
+            dopoDataInizio &&
+            primaDataFine
           );
         }
       );
@@ -197,14 +336,21 @@ export default function ArchivioPage() {
       prodotti,
       ricerca,
       filtroReparto,
+      dataInizio,
+      dataFine,
+      intervalloNonValido,
     ]);
 
-  const statistiche = useMemo(() => {
-    return prodottiFiltrati.reduce(
-      (totali, prodotto) => {
-        return {
+  const statistiche =
+    useMemo(() => {
+      return prodottiFiltrati.reduce(
+        (
+          totali,
+          prodotto
+        ) => ({
           registrazioni:
-            totali.registrazioni + 1,
+            totali.registrazioni +
+            1,
 
           quantita:
             totali.quantita +
@@ -213,18 +359,30 @@ export default function ArchivioPage() {
           valore:
             totali.valore +
             prodotto.valoreTotale,
-        };
-      },
-      {
-        registrazioni: 0,
-        quantita: 0,
-        valore: 0,
-      }
-    );
-  }, [prodottiFiltrati]);
+        }),
+        {
+          registrazioni: 0,
+          quantita: 0,
+          valore: 0,
+        }
+      );
+    }, [prodottiFiltrati]);
 
   async function esportaExcel() {
-    if (prodottiFiltrati.length === 0) {
+    if (
+      intervalloNonValido
+    ) {
+      setErrore(
+        "La data iniziale non può essere successiva alla data finale."
+      );
+
+      return;
+    }
+
+    if (
+      prodottiFiltrati.length ===
+      0
+    ) {
       setErrore(
         "Non ci sono prodotti da esportare."
       );
@@ -236,7 +394,8 @@ export default function ArchivioPage() {
       setEsportazione(true);
       setErrore("");
 
-      const XLSX = await import("xlsx");
+      const XLSX =
+        await import("xlsx");
 
       const righeArchivio =
         prodottiFiltrati.map(
@@ -245,7 +404,7 @@ export default function ArchivioPage() {
               prodotto.nomeProdotto,
 
             Reparto:
-              formattaReparto(
+              formattaNomeReparto(
                 prodotto.reparto
               ),
 
@@ -275,7 +434,9 @@ export default function ArchivioPage() {
           righeArchivio
         );
 
-      foglioArchivio["!cols"] = [
+      foglioArchivio[
+        "!cols"
+      ] = [
         { wch: 34 },
         { wch: 18 },
         { wch: 14 },
@@ -287,56 +448,82 @@ export default function ArchivioPage() {
 
       const intervalloArchivio =
         XLSX.utils.decode_range(
-          foglioArchivio["!ref"] ??
-            "A1:G1"
+          foglioArchivio[
+            "!ref"
+          ] ?? "A1:G1"
         );
 
       for (
         let riga = 1;
-        riga <= intervalloArchivio.e.r;
+        riga <=
+        intervalloArchivio.e.r;
         riga += 1
       ) {
         const cellaPrezzo =
           foglioArchivio[
-            XLSX.utils.encode_cell({
-              r: riga,
-              c: 4,
-            })
+            XLSX.utils.encode_cell(
+              {
+                r: riga,
+                c: 4,
+              }
+            )
           ];
 
         const cellaTotale =
           foglioArchivio[
-            XLSX.utils.encode_cell({
-              r: riga,
-              c: 5,
-            })
+            XLSX.utils.encode_cell(
+              {
+                r: riga,
+                c: 5,
+              }
+            )
           ];
 
         if (cellaPrezzo) {
           cellaPrezzo.z =
-            '€ #,##0.00';
+            "€ #,##0.00";
         }
 
         if (cellaTotale) {
           cellaTotale.z =
-            '€ #,##0.00';
+            "€ #,##0.00";
         }
       }
 
       const righeRiepilogo = [
-        ["RIEPILOGO ARCHIVIO SCADUTI"],
+        [
+          "RIEPILOGO ARCHIVIO SCADUTI",
+        ],
         [],
         [
           "Filtro reparto",
-          filtroReparto === "tutti"
+          filtroReparto ===
+          "tutti"
             ? "Tutti i reparti"
-            : formattaReparto(
+            : formattaNomeReparto(
                 filtroReparto
               ),
         ],
         [
           "Ricerca applicata",
-          ricerca.trim() || "Nessuna",
+          ricerca.trim() ||
+            "Nessuna",
+        ],
+        [
+          "Scadenza dal",
+          dataInizio
+            ? formattaData(
+                dataInizio
+              )
+            : "Nessun limite",
+        ],
+        [
+          "Scadenza al",
+          dataFine
+            ? formattaData(
+                dataFine
+              )
+            : "Nessun limite",
         ],
         [],
         [
@@ -365,17 +552,23 @@ export default function ArchivioPage() {
           righeRiepilogo
         );
 
-      foglioRiepilogo["!cols"] = [
+      foglioRiepilogo[
+        "!cols"
+      ] = [
         { wch: 24 },
         { wch: 30 },
       ];
 
       const cellaValoreRiepilogo =
-        foglioRiepilogo["B8"];
+        foglioRiepilogo[
+          "B10"
+        ];
 
-      if (cellaValoreRiepilogo) {
+      if (
+        cellaValoreRiepilogo
+      ) {
         cellaValoreRiepilogo.z =
-          '€ #,##0.00';
+          "€ #,##0.00";
       }
 
       const cartella =
@@ -420,7 +613,8 @@ export default function ArchivioPage() {
       <section
         className="home-card"
         style={{
-          width: "min(1180px, 100%)",
+          width:
+            "min(1180px, 100%)",
         }}
       >
         <header className="archivio-header">
@@ -442,8 +636,8 @@ export default function ArchivioPage() {
             </h1>
 
             <p className="archivio-subtitle">
-              Prodotti registrati come
-              scaduti
+              Prodotti registrati
+              come scaduti
             </p>
           </div>
 
@@ -457,6 +651,9 @@ export default function ArchivioPage() {
               disabled={
                 caricamento ||
                 esportazione ||
+                eliminazioneId !==
+                  null ||
+                intervalloNonValido ||
                 prodottiFiltrati.length ===
                   0
               }
@@ -473,7 +670,11 @@ export default function ArchivioPage() {
               onClick={() =>
                 void caricaArchivio()
               }
-              disabled={caricamento}
+              disabled={
+                caricamento ||
+                eliminazioneId !==
+                  null
+              }
             >
               🔄{" "}
               {caricamento
@@ -490,7 +691,9 @@ export default function ArchivioPage() {
             </span>
 
             <strong className="statistics-value">
-              {statistiche.registrazioni}
+              {
+                statistiche.registrazioni
+              }
             </strong>
           </article>
 
@@ -500,7 +703,9 @@ export default function ArchivioPage() {
             </span>
 
             <strong className="statistics-value">
-              {statistiche.quantita}
+              {
+                statistiche.quantita
+              }
             </strong>
           </article>
 
@@ -518,41 +723,154 @@ export default function ArchivioPage() {
         </div>
 
         <div className="filters-grid">
-          <input
-            type="search"
-            value={ricerca}
-            onChange={(event) =>
-              setRicerca(
-                event.target.value
-              )
-            }
-            placeholder="Cerca un prodotto..."
-            className="archive-input"
-          />
+          <div className="filter-field filter-search">
+            <label
+              htmlFor="ricerca-prodotto"
+              className="filter-label"
+            >
+              PRODOTTO
+            </label>
 
-          <select
-            value={filtroReparto}
-            onChange={(event) =>
-              setFiltroReparto(
-                event.target
-                  .value as FiltroReparto
-              )
-            }
-            className="archive-input"
-          >
-            <option value="tutti">
-              Tutti i reparti
-            </option>
+            <input
+              id="ricerca-prodotto"
+              type="search"
+              value={ricerca}
+              onChange={(event) =>
+                setRicerca(
+                  event.target.value
+                )
+              }
+              placeholder="Cerca un prodotto..."
+              className="archive-input"
+            />
+          </div>
 
-            <option value="extradoganali">
-              Extradoganali
-            </option>
+          <div className="filter-field">
+            <label
+              htmlFor="filtro-reparto"
+              className="filter-label"
+            >
+              REPARTO
+            </label>
 
-            <option value="alimentari">
-              Alimentari
-            </option>
-          </select>
+            <select
+              id="filtro-reparto"
+              value={filtroReparto}
+              onChange={(event) =>
+                setFiltroReparto(
+                  event.target
+                    .value as FiltroReparto
+                )
+              }
+              className="archive-input"
+            >
+              <option value="tutti">
+                Tutti i reparti
+              </option>
+
+              {REPARTI.map(
+                (reparto) => (
+                  <option
+                    key={
+                      reparto.id
+                    }
+                    value={
+                      reparto.id
+                    }
+                  >
+                    {
+                      reparto.nomeBreve
+                    }
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+
+          <div className="filter-field">
+            <label
+              htmlFor="data-inizio"
+              className="filter-label"
+            >
+              SCADENZA DAL
+            </label>
+
+            <input
+              id="data-inizio"
+              type="date"
+              value={dataInizio}
+              max={
+                dataFine ||
+                undefined
+              }
+              onChange={(event) => {
+                setDataInizio(
+                  event.target.value
+                );
+
+                setErrore("");
+              }}
+              className="archive-input"
+            />
+          </div>
+
+          <div className="filter-field">
+            <label
+              htmlFor="data-fine"
+              className="filter-label"
+            >
+              SCADENZA AL
+            </label>
+
+            <input
+              id="data-fine"
+              type="date"
+              value={dataFine}
+              min={
+                dataInizio ||
+                undefined
+              }
+              onChange={(event) => {
+                setDataFine(
+                  event.target.value
+                );
+
+                setErrore("");
+              }}
+              className="archive-input"
+            />
+          </div>
+
+          <div className="filter-field filter-reset">
+            <span
+              className="filter-label"
+              aria-hidden="true"
+            >
+              FILTRI
+            </span>
+
+            <button
+              type="button"
+              className="reset-button"
+              onClick={
+                azzeraFiltri
+              }
+              disabled={
+                !filtriAttivi
+              }
+            >
+              AZZERA FILTRI
+            </button>
+          </div>
         </div>
+
+        {intervalloNonValido && (
+          <div className="archive-error">
+            La data iniziale non può
+            essere successiva alla data
+            finale.
+          </div>
+        )}
 
         {errore && (
           <div className="archive-error">
@@ -567,7 +885,9 @@ export default function ArchivioPage() {
         ) : prodottiFiltrati.length ===
           0 ? (
           <div className="archive-empty">
-            Nessun prodotto trovato.
+            {intervalloNonValido
+              ? "Correggi l’intervallo di date selezionato."
+              : "Nessun prodotto trovato con i filtri selezionati."}
           </div>
         ) : (
           <div className="table-container">
@@ -578,71 +898,110 @@ export default function ArchivioPage() {
                   <th>Reparto</th>
                   <th>Scadenza</th>
                   <th>Quantità</th>
+
                   <th>
                     Prezzo unitario
                   </th>
+
                   <th>
                     Valore totale
                   </th>
+
                   <th>
                     Registrato il
                   </th>
+
+                  {ruolo ===
+                    "admin" && (
+                    <th>Azioni</th>
+                  )}
                 </tr>
               </thead>
 
               <tbody>
                 {prodottiFiltrati.map(
-                  (prodotto) => (
-                    <tr
-                      key={prodotto.id}
-                    >
-                      <td>
-                        <strong>
-                          {
-                            prodotto.nomeProdotto
-                          }
-                        </strong>
-                      </td>
+                  (prodotto) => {
+                    const eliminazioneInCorso =
+                      eliminazioneId ===
+                      prodotto.id;
 
-                      <td>
-                        {formattaReparto(
-                          prodotto.reparto
-                        )}
-                      </td>
-
-                      <td>
-                        {formattaData(
-                          prodotto.dataScadenza
-                        )}
-                      </td>
-
-                      <td>
-                        {
-                          prodotto.quantitaScaduta
+                    return (
+                      <tr
+                        key={
+                          prodotto.id
                         }
-                      </td>
+                      >
+                        <td>
+                          <strong>
+                            {
+                              prodotto.nomeProdotto
+                            }
+                          </strong>
+                        </td>
 
-                      <td>
-                        {formattaEuro(
-                          prodotto.prezzoUnitario
-                        )}
-                      </td>
-
-                      <td>
-                        <strong>
-                          {formattaEuro(
-                            prodotto.valoreTotale
+                        <td>
+                          {formattaNomeReparto(
+                            prodotto.reparto
                           )}
-                        </strong>
-                      </td>
+                        </td>
 
-                      <td>
-                        {formattaDataOra(
-                          prodotto.registratoIl
+                        <td>
+                          {formattaData(
+                            prodotto.dataScadenza
+                          )}
+                        </td>
+
+                        <td>
+                          {
+                            prodotto.quantitaScaduta
+                          }
+                        </td>
+
+                        <td>
+                          {formattaEuro(
+                            prodotto.prezzoUnitario
+                          )}
+                        </td>
+
+                        <td>
+                          <strong>
+                            {formattaEuro(
+                              prodotto.valoreTotale
+                            )}
+                          </strong>
+                        </td>
+
+                        <td>
+                          {formattaDataOra(
+                            prodotto.registratoIl
+                          )}
+                        </td>
+
+                        {ruolo ===
+                          "admin" && (
+                          <td>
+                            <button
+                              type="button"
+                              className="delete-button"
+                              onClick={() =>
+                                void eliminaRegistrazione(
+                                  prodotto
+                                )
+                              }
+                              disabled={
+                                eliminazioneId !==
+                                null
+                              }
+                            >
+                              {eliminazioneInCorso
+                                ? "ELIMINAZIONE..."
+                                : "ELIMINA"}
+                            </button>
+                          </td>
                         )}
-                      </td>
-                    </tr>
-                  )
+                      </tr>
+                    );
+                  }
                 )}
               </tbody>
             </table>
@@ -677,12 +1036,10 @@ export default function ArchivioPage() {
         }
 
         .refresh-button,
-        .excel-button {
-          min-height: 48px;
-          padding: 0 20px;
+        .excel-button,
+        .reset-button,
+        .delete-button {
           border: 0;
-          border-radius: 12px;
-          color: white;
           font-weight: 800;
           cursor: pointer;
           transition:
@@ -691,20 +1048,45 @@ export default function ArchivioPage() {
             opacity 160ms ease;
         }
 
+        .refresh-button,
+        .excel-button,
+        .reset-button {
+          min-height: 48px;
+          padding: 0 20px;
+          border-radius: 12px;
+        }
+
         .refresh-button {
           background: var(--primary);
+          color: white;
         }
 
         .excel-button {
           background: #217346;
+          color: white;
         }
 
-        .refresh-button:hover:not(
-            :disabled
-          ),
-        .excel-button:hover:not(
-            :disabled
-          ) {
+        .reset-button {
+          width: 100%;
+          background: #ede7ef;
+          color: var(--text);
+          white-space: nowrap;
+        }
+
+        .delete-button {
+          min-height: 38px;
+          padding: 0 14px;
+          border-radius: 10px;
+          background: #d92d20;
+          color: white;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+
+        .refresh-button:hover:not(:disabled),
+        .excel-button:hover:not(:disabled),
+        .reset-button:hover:not(:disabled),
+        .delete-button:hover:not(:disabled) {
           transform: translateY(-1px);
           box-shadow:
             0 8px 18px
@@ -712,7 +1094,9 @@ export default function ArchivioPage() {
         }
 
         .refresh-button:disabled,
-        .excel-button:disabled {
+        .excel-button:disabled,
+        .reset-button:disabled,
+        .delete-button:disabled {
           cursor: not-allowed;
           opacity: 0.55;
         }
@@ -720,7 +1104,10 @@ export default function ArchivioPage() {
         .statistics-grid {
           display: grid;
           grid-template-columns:
-            repeat(3, minmax(0, 1fr));
+            repeat(
+              3,
+              minmax(0, 1fr)
+            );
           gap: 14px;
           margin-top: 26px;
         }
@@ -750,9 +1137,28 @@ export default function ArchivioPage() {
         .filters-grid {
           display: grid;
           grid-template-columns:
-            minmax(0, 1fr) 220px;
+            minmax(230px, 1fr)
+            minmax(170px, 220px)
+            minmax(160px, 190px)
+            minmax(160px, 190px)
+            minmax(160px, 180px);
+          align-items: end;
           gap: 12px;
           margin-top: 22px;
+        }
+
+        .filter-field {
+          min-width: 0;
+        }
+
+        .filter-label {
+          display: block;
+          min-height: 18px;
+          margin: 0 0 7px;
+          color: var(--text-muted);
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 0.4px;
         }
 
         .archive-input {
@@ -765,6 +1171,17 @@ export default function ArchivioPage() {
           background: white;
           color: var(--text);
           font-size: 15px;
+        }
+
+        .archive-input:focus {
+          border-color: var(--primary);
+          outline: 3px solid
+            rgba(
+              130,
+              76,
+              145,
+              0.12
+            );
         }
 
         .archive-error {
@@ -799,7 +1216,7 @@ export default function ArchivioPage() {
 
         .archive-table {
           width: 100%;
-          min-width: 900px;
+          min-width: 1020px;
           border-collapse: collapse;
         }
 
@@ -824,10 +1241,28 @@ export default function ArchivioPage() {
           white-space: nowrap;
         }
 
+        @media (max-width: 1100px) {
+          .filters-grid {
+            grid-template-columns:
+              repeat(
+                2,
+                minmax(0, 1fr)
+              );
+          }
+
+          .filter-search {
+            grid-column: 1 / -1;
+          }
+        }
+
         @media (max-width: 760px) {
           .statistics-grid,
           .filters-grid {
             grid-template-columns: 1fr;
+          }
+
+          .filter-search {
+            grid-column: auto;
           }
 
           .header-actions {

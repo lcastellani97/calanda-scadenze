@@ -1,4 +1,8 @@
-export type Reparto = "extradoganali" | "alimentari";
+import type {
+  Reparto,
+} from "@/src/config/reparti";
+
+export type { Reparto };
 
 export type CatalogoProdotto = {
   id: number;

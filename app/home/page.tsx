@@ -9,6 +9,10 @@ import {
 
 import { useRouter } from "next/navigation";
 
+import {
+  REPARTI,
+} from "@/src/config/reparti";
+
 import styles from "./HomePage.module.css";
 
 type Ruolo =
@@ -39,6 +43,7 @@ export default function HomePage() {
 
   function esci() {
     sessionStorage.removeItem("ruolo");
+
     router.replace("/");
   }
 
@@ -141,123 +146,66 @@ export default function HomePage() {
               styles.departmentGrid
             }
           >
-            <button
-              type="button"
-              className={
-                styles.departmentCard
-              }
-              onClick={() =>
-                router.push(
-                  "/reparto/extradoganali"
-                )
-              }
-            >
-              <div
+            {REPARTI.map((reparto) => (
+              <button
+                key={reparto.id}
+                type="button"
                 className={
-                  styles.departmentTop
+                  styles.departmentCard
+                }
+                onClick={() =>
+                  router.push(
+                    `/reparto/${reparto.id}`
+                  )
                 }
               >
-                <span
+                <div
                   className={
-                    styles.departmentIcon
+                    styles.departmentTop
                   }
-                  aria-hidden="true"
                 >
-                  📦
-                </span>
+                  <span
+                    className={
+                      styles.departmentIcon
+                    }
+                    aria-hidden="true"
+                  >
+                    {reparto.icona}
+                  </span>
+
+                  <span
+                    className={
+                      styles.departmentArrow
+                    }
+                    aria-hidden="true"
+                  >
+                    →
+                  </span>
+                </div>
 
                 <span
                   className={
-                    styles.departmentArrow
+                    styles.departmentText
                   }
-                  aria-hidden="true"
                 >
-                  →
-                </span>
-              </div>
+                  <span
+                    className={
+                      styles.departmentName
+                    }
+                  >
+                    {reparto.nome}
+                  </span>
 
-              <span
-                className={
-                  styles.departmentText
-                }
-              >
-                <span
-                  className={
-                    styles.departmentName
-                  }
-                >
-                  EXTRADOGANALI
+                  <span
+                    className={
+                      styles.departmentDescription
+                    }
+                  >
+                    {reparto.descrizione}
+                  </span>
                 </span>
-
-                <span
-                  className={
-                    styles.departmentDescription
-                  }
-                >
-                  Bevande e prodotti del
-                  reparto extradoganale.
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className={
-                styles.departmentCard
-              }
-              onClick={() =>
-                router.push(
-                  "/reparto/alimentari"
-                )
-              }
-            >
-              <div
-                className={
-                  styles.departmentTop
-                }
-              >
-                <span
-                  className={
-                    styles.departmentIcon
-                  }
-                  aria-hidden="true"
-                >
-                  🥫
-                </span>
-
-                <span
-                  className={
-                    styles.departmentArrow
-                  }
-                  aria-hidden="true"
-                >
-                  →
-                </span>
-              </div>
-
-              <span
-                className={
-                  styles.departmentText
-                }
-              >
-                <span
-                  className={
-                    styles.departmentName
-                  }
-                >
-                  ALIMENTARI
-                </span>
-
-                <span
-                  className={
-                    styles.departmentDescription
-                  }
-                >
-                  Prodotti alimentari e
-                  relative scadenze.
-                </span>
-              </span>
-            </button>
+              </button>
+            ))}
           </div>
 
           {ruolo === "admin" && (

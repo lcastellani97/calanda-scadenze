@@ -6,6 +6,10 @@ import {
 } from "react";
 
 import {
+  formattaNomeReparto,
+} from "../../config/reparti";
+
+import {
   modificaScadenza,
   type ScadenzaAttiva,
 } from "../../services/scadenze";
@@ -25,40 +29,58 @@ export default function EditExpiryModal({
   onClose,
   onSaved,
 }: EditExpiryModalProps) {
-  const [nomeProdotto, setNomeProdotto] =
-    useState("");
+  const [
+    nomeProdotto,
+    setNomeProdotto,
+  ] = useState("");
 
-  const [dataScadenza, setDataScadenza] =
-    useState("");
+  const [
+    dataScadenza,
+    setDataScadenza,
+  ] = useState("");
 
   const [
     salvataggioInCorso,
     setSalvataggioInCorso,
   ] = useState(false);
 
-  const [errore, setErrore] =
-    useState("");
+  const [
+    errore,
+    setErrore,
+  ] = useState("");
 
   useEffect(() => {
     if (!aperto || !scadenza) {
       return;
     }
 
-    setNomeProdotto(scadenza.nome);
+    setNomeProdotto(
+      scadenza.nome
+    );
+
     setDataScadenza(
       scadenza.dataScadenza
     );
-    setSalvataggioInCorso(false);
+
+    setSalvataggioInCorso(
+      false
+    );
+
     setErrore("");
-  }, [aperto, scadenza]);
+  }, [
+    aperto,
+    scadenza,
+  ]);
 
   useEffect(() => {
-    if (!aperto) {
-      setNomeProdotto("");
-      setDataScadenza("");
-      setSalvataggioInCorso(false);
-      setErrore("");
+    if (aperto) {
+      return;
     }
+
+    setNomeProdotto("");
+    setDataScadenza("");
+    setSalvataggioInCorso(false);
+    setErrore("");
   }, [aperto]);
 
   useEffect(() => {
@@ -98,6 +120,11 @@ export default function EditExpiryModal({
     return null;
   }
 
+  const nomeReparto =
+    formattaNomeReparto(
+      scadenza.reparto
+    ).toUpperCase();
+
   async function salva() {
     if (!scadenza) {
       return;
@@ -127,15 +154,23 @@ export default function EditExpiryModal({
       setErrore("");
 
       await modificaScadenza({
-        scadenzaId: scadenza.id,
+        scadenzaId:
+          scadenza.id,
+
         prodottoId:
           scadenza.prodottoId,
-        reparto: scadenza.reparto,
-        nomeProdotto: nomePulito,
+
+        reparto:
+          scadenza.reparto,
+
+        nomeProdotto:
+          nomePulito,
+
         dataScadenza,
       });
 
       await onSaved();
+
       onClose();
     } catch (error) {
       console.error(error);
@@ -146,7 +181,9 @@ export default function EditExpiryModal({
           : "Impossibile modificare la scadenza."
       );
     } finally {
-      setSalvataggioInCorso(false);
+      setSalvataggioInCorso(
+        false
+      );
     }
   }
 
@@ -169,9 +206,15 @@ export default function EditExpiryModal({
         aria-modal="true"
         aria-labelledby="edit-expiry-title"
       >
-        <header className={styles.header}>
+        <header
+          className={styles.header}
+        >
           <div>
-            <p className={styles.eyebrow}>
+            <p
+              className={
+                styles.eyebrow
+              }
+            >
               MODIFICA SCADENZA
             </p>
 
@@ -195,17 +238,20 @@ export default function EditExpiryModal({
           </button>
         </header>
 
-        <p className={styles.department}>
+        <p
+          className={
+            styles.department
+          }
+        >
           Reparto:{" "}
           <strong>
-            {scadenza.reparto ===
-            "alimentari"
-              ? "ALIMENTARI"
-              : "EXTRADOGANALI"}
+            {nomeReparto}
           </strong>
         </p>
 
-        <label className={styles.label}>
+        <label
+          className={styles.label}
+        >
           Nome prodotto
 
           <input
@@ -215,6 +261,7 @@ export default function EditExpiryModal({
               setNomeProdotto(
                 event.target.value
               );
+
               setErrore("");
             }}
             className={styles.input}
@@ -226,7 +273,9 @@ export default function EditExpiryModal({
           />
         </label>
 
-        <label className={styles.label}>
+        <label
+          className={styles.label}
+        >
           Data di scadenza
 
           <input
@@ -236,6 +285,7 @@ export default function EditExpiryModal({
               setDataScadenza(
                 event.target.value
               );
+
               setErrore("");
             }}
             className={styles.input}
@@ -246,12 +296,16 @@ export default function EditExpiryModal({
         </label>
 
         {errore && (
-          <p className={styles.error}>
+          <p
+            className={styles.error}
+          >
             {errore}
           </p>
         )}
 
-        <div className={styles.actions}>
+        <div
+          className={styles.actions}
+        >
           <button
             type="button"
             className={
@@ -267,8 +321,12 @@ export default function EditExpiryModal({
 
           <button
             type="button"
-            className={styles.saveButton}
-            onClick={() => void salva()}
+            className={
+              styles.saveButton
+            }
+            onClick={() =>
+              void salva()
+            }
             disabled={
               salvataggioInCorso ||
               !nomeProdotto.trim() ||

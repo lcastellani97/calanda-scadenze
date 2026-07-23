@@ -18,12 +18,18 @@ import RegisterExpiredModal from "@/src/components/modals/RegisterExpiredModal";
 import ProductCard from "@/src/components/ProductCard";
 
 import {
+  trovaReparto,
+} from "@/src/config/reparti";
+
+import {
   eliminaScadenza as eliminaScadenzaDatabase,
   leggiScadenzeReparto,
   type ScadenzaAttiva,
 } from "@/src/services/scadenze";
 
-import type { Reparto } from "@/src/types/prodotto";
+import type {
+  Reparto,
+} from "@/src/types/prodotto";
 
 import styles from "./RepartoPage.module.css";
 
@@ -73,13 +79,12 @@ export default function RepartoPage() {
     params.reparto ?? ""
   );
 
-  const repartoValido =
-    repartoParametro === "extradoganali" ||
-    repartoParametro === "alimentari";
+  const configurazioneReparto =
+    trovaReparto(repartoParametro);
 
   const reparto: Reparto | null =
-    repartoValido
-      ? (repartoParametro as Reparto)
+    configurazioneReparto
+      ? configurazioneReparto.id
       : null;
 
   const [ruolo, setRuolo] =
@@ -181,16 +186,6 @@ export default function RepartoPage() {
     reparto,
     caricaProdotti,
   ]);
-
-  const titolo =
-    reparto === "alimentari"
-      ? "ALIMENTARI"
-      : "EXTRADOGANALI";
-
-  const descrizione =
-    reparto === "alimentari"
-      ? "Controlla le scadenze dei prodotti alimentari e registra rapidamente quelli non più vendibili."
-      : "Tieni sotto controllo tutte le scadenze dei prodotti del reparto extradoganale.";
 
   const prodottiFiltrati =
     useMemo(() => {
@@ -304,12 +299,17 @@ export default function RepartoPage() {
     }
 
     setErrore("");
+
     setScadenzaDaRegistrare(
       scadenza
     );
   }
 
-  if (!ruolo || !reparto) {
+  if (
+    !ruolo ||
+    !reparto ||
+    !configurazioneReparto
+  ) {
     return null;
   }
 
@@ -360,7 +360,9 @@ export default function RepartoPage() {
               </p>
 
               <h1 className={styles.title}>
-                {titolo}
+                {
+                  configurazioneReparto.nome
+                }
               </h1>
 
               <p
@@ -368,7 +370,9 @@ export default function RepartoPage() {
                   styles.description
                 }
               >
-                {descrizione}
+                {
+                  configurazioneReparto.descrizionePagina
+                }
               </p>
             </div>
 
